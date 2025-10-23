@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock, Paper, Scissors</title>
+    
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        popIn: 'popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        pulseSlow: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom CSS -->
+    <style>
+        /* Base styling */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom class for the main choice buttons */
+        .choice-btn {
+            @apply p-6 rounded-2xl text-white font-bold text-2xl shadow-lg transform transition-all duration-150 ease-in-out;
+            @apply hover:shadow-xl hover:-translate-y-1;
+            @apply active:scale-95 active:shadow-md;
+            @apply disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:-translate-y-0;
+        }
+        
+        .choice-btn i {
+            @apply text-5xl mb-3;
+        }
+
+        /* Specific colors for buttons */
+        #rock { @apply bg-gray-600 hover:bg-gray-700; }
+        #paper { @apply bg-blue-600 hover:bg-blue-700; }
+        #scissors { @apply bg-red-600 hover:bg-red-700; }
+        
+        /* Styling for the result display cards */
+        .choice-card {
+            @apply bg-gray-100 p-6 rounded-xl w-full text-center shadow-inner;
+        }
+        
+        /* Result message colors */
+        .win { @apply text-green-500; }
+        .lose { @apply text-red-500; }
+        .tie { @apply text-gray-700; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <main class="bg-white p-6 sm:p-10 rounded-2xl shadow-2xl w-full max-w-2xl text-center">
+        
+        <!-- Title -->
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-gray-800 mb-6">
+            Rock, Paper, Scissors
+        </h1>
+        
+        <!-- Scoreboard -->
+        <div class="flex justify-around text-2xl sm:text-3xl font-bold text-gray-700 mb-8 p-4 bg-gray-50 rounded-xl shadow-inner">
+            <div class="text-blue-600">
+                <span>You: </span>
+                <span id="user-score-display">0</span>
+            </div>
+            <div class="text-red-600">
+                <span>Comp: </span>
+                <span id="computer-score-display">0</span>
+            </div>
+        </div>
+        
+        <!-- Results Area -->
+        <div id="results-container" class="mb-8 min-h-[180px] flex flex-col items-center justify-center">
+            
+            <!-- Initial Message -->
+            <p id="initial-message" class="text-2xl text-gray-600 font-semibold animate-pulseSlow">
+                Choose your weapon!
+            </p>
+            
+            <!-- Choices Display (Hidden by default) -->
+            <div id="choices-display" class="hidden w-full flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-8">
+                <div id="user-choice-card" class="choice-card"></div>
+                
+                <span class="text-2xl font-bold text-gray-400 hidden sm:block">vs</span>
+                
+                <div id="computer-choice-card" class="choice-card"></div>
+            </div>
+            
+            <!-- Result Message (Populated by JS) -->
+            <h2 id="result-message" class="text-4xl font-extrabold mt-6"></h2>
+        </div>
+        
+        <!-- User Choice Buttons -->
+        <div class="flex justify-center items-center gap-4 sm:gap-8">
+            <button id="rock" class="choice-btn flex-1">
+                <i class="fa-solid fa-hand-back-fist"></i>
+                <div>Rock</div>
+            </button>
+            <button id="paper" class="choice-btn flex-1">
+                <i class="fa-solid fa-hand"></i>
+                <div>Paper</div>
+            </button>
+            <button id="scissors" class="choice-btn flex-1">
+                <i class="fa-solid fa-hand-scissors"></i>
+                <div>Scissors</div>
+            </button>
+        </div>
+
+        <!-- Reset Button -->
+        <button id="reset-button" class="mt-8 bg-gray-800 text-white font-semibold py-3 px-8 rounded-lg shadow-md transition-all duration-150 hover:bg-gray-900 active:scale-95">
+            Reset Game
+        </button>
+
+    </main>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- DOM Elements ---
+            const rockButton = document.getElementById('rock');
+            const paperButton = document.getElementById('paper');
+            const scissorsButton = document.getElementById('scissors');
+            const resetButton = document.getElementById('reset-button');
+            
+            const userScoreDisplay = document.getElementById('user-score-display');
+            const computerScoreDisplay = document.getElementById('computer-score-display');
+            
+            const initialMessage = document.getElementById('initial-message');
+            const choicesDisplay = document.getElementById('choices-display');
+            const userChoiceCard = document.getElementById('user-choice-card');
+            const computerChoiceCard = document.getElementById('computer-choice-card');
+            const resultMessage = document.getElementById('result-message');
+            
+            const choiceButtons = [rockButton, paperButton, scissorsButton];
+
+            // --- Game State ---
+            let userScore = 0;
+            let computerScore = 0;
+            let currentRound = 0; // Track rounds
+            const maxRounds = 5; // Total rounds per game
+            const choices = ['rock', 'paper', 'scissors'];
+            
+            // Map choices to their Font Awesome icons
+            const iconMap = {
+                rock: 'fa-solid fa-hand-back-fist text-gray-600',
+                paper: 'fa-solid fa-hand text-blue-600',
+                scissors: 'fa-solid fa-hand-scissors text-red-600'
+            };
+
+            // --- Event Listeners ---
+            rockButton.addEventListener('click', () => playGame('rock'));
+            paperButton.addEventListener('click', () => playGame('paper'));
+            scissorsButton.addEventListener('click', () => playGame('scissors'));
+            resetButton.addEventListener('click', resetGame);
+
+            // --- Core Game Logic ---
+            
+            /**
+             * Main function to manage the 5-round game, called on each user choice.
+             * @param {string} userChoice - The user's selected choice ('rock', 'paper', or 'scissors')
+             */
+            function playGame(userChoice) {
+                // 1. Check if game is already over
+                if (currentRound >= maxRounds) {
+                    return; // Do nothing, wait for reset
+                }
+
+                currentRound++;
+
+                // 2. Get computer's choice
+                const computerChoice = getComputerChoice();
+                
+                // 3. Play the round
+                playRound(userChoice, computerChoice);
+                
+                // 4. Check for game end
+                if (currentRound === maxRounds) {
+                    endGame();
+                } else {
+                    // 5. Not game over, just a round finished. Reset for next round after a delay.
+                    toggleButtons(true);
+                    setTimeout(() => {
+                        toggleButtons(false);
+                        
+                        // After delay, reset UI for next round
+                        initialMessage.textContent = `Round ${currentRound + 1}: Choose your weapon!`;
+                        initialMessage.classList.remove('hidden');
+                        initialMessage.classList.add('animate-pulseSlow');
+                        
+                        choicesDisplay.classList.add('hidden');
+                        choicesDisplay.classList.remove('flex');
+                        resultMessage.textContent = '';
+                        resultMessage.classList.remove('win', 'lose', 'tie', 'animate-popIn');
+
+                    }, 1500); // Wait 1.5s to show round result
+                }
+            }
+
+            /**
+             * Plays a single round, updates score, and displays the round result.
+             * @param {string} userChoice 
+             * @param {string} computerChoice 
+             */
+            function playRound(userChoice, computerChoice) {
+                 // 1. Determine the winner
+                const winner = determineWinner(userChoice, computerChoice);
+                
+                // 2. Update the score
+                updateScore(winner);
+                
+                // 3. Display the results on the UI
+                displayResult(userChoice, computerChoice, winner);
+            }
+
+            /**
+             * Generates a random choice for the computer
+             * @returns {string} - 'rock', 'paper', or 'scissors'
+             */
+            function getComputerChoice() {
+                const randomIndex = Math.floor(Math.random() * choices.length);
+                return choices[randomIndex];
+            }
+
+            /**
+             * Compares user and computer choices to find the winner
+             * @param {string} user - User's choice
+             * @param {string} comp - Computer's choice
+             * @returns {string} - 'user', 'computer', or 'tie'
+             */
+            function determineWinner(user, comp) {
+                if (user === comp) {
+                    return 'tie';
+                }
+                
+                if (
+                    (user === 'rock' && comp === 'scissors') ||
+                    (user === 'paper' && comp === 'rock') ||
+                    (user === 'scissors' && comp === 'paper')
+                ) {
+                    return 'user';
+                }
+                
+                // If it's not a tie and not a user win, it's a computer win
+                return 'computer';
+            }
+
+            /**
+             * Updates the score variables and the scoreboard display
+             * @param {string} winner - 'user', 'computer', or 'tie'
+             */
+            function updateScore(winner) {
+                if (winner === 'user') {
+                    userScore++;
+                    userScoreDisplay.textContent = userScore;
+                } else if (winner === 'computer') {
+                    computerScore++;
+                    computerScoreDisplay.textContent = computerScore;
+                }
+            }
+
+            // --- UI Update Functions ---
+
+            /**
+             * Updates the DOM to show the results of the round
+             * @param {string} user - User's choice
+             * @param {string} comp - Computer's choice
+             * @param {string} winner - 'user', 'computer', or 'tie'
+             */
+            function displayResult(user, comp, winner) {
+                // Hide the initial "Choose your weapon" message
+                initialMessage.classList.add('hidden');
+                initialMessage.classList.remove('animate-pulseSlow'); // Stop pulsing
+                
+                // Show the choices container
+                choicesDisplay.classList.remove('hidden');
+                choicesDisplay.classList.add('flex');
+                
+                // Create and set the HTML for the choice cards
+                userChoiceCard.innerHTML = createChoiceHtml(user, 'You Chose');
+                computerChoiceCard.innerHTML = createChoiceHtml(comp, 'Comp Chose');
+                
+                // Clear old result classes and text
+                resultMessage.textContent = '';
+                resultMessage.classList.remove('win', 'lose', 'tie', 'animate-popIn');
+                
+                // Force a reflow to allow animation to re-trigger
+                // (This is a common trick to restart CSS animations)
+                void resultMessage.offsetWidth;
+
+                // Set new result message and class
+                if (winner === 'user') {
+                    resultMessage.textContent = 'You Win This Round!';
+                    resultMessage.classList.add('win');
+                } else if (winner === 'computer') {
+                    resultMessage.textContent = 'You Lose This Round!';
+                    resultMessage.classList.add('lose');
+                } else {
+                    resultMessage.textContent = "It's a Tie This Round!";
+                    resultMessage.classList.add('tie');
+                }
+                
+                // Add animation class to make the result "pop in"
+                resultMessage.classList.add('animate-popIn');
+            }
+
+            /**
+             * Helper function to create the HTML for a choice card
+             * @param {string} choice - 'rock', 'paper', or 'scissors'
+             * @param {string} label - The text label (e.g., "You Chose")
+             * @returns {string} - HTML string for the card
+             */
+            function createChoiceHtml(choice, label) {
+                const iconClass = iconMap[choice];
+                const choiceText = choice.charAt(0).toUpperCase() + choice.slice(1);
+                
+                return `
+                    <span class="text-lg font-semibold text-gray-800">${label}</span>
+                    <i class="${iconClass} text-6xl my-3"></i>
+                    <span class="text-xl font-bold text-gray-900">${choiceText}</span>
+                `;
+            }
+            
+            /**
+             * Resets the game state and UI to the beginning
+             */
+            function resetGame() {
+                userScore = 0;
+                computerScore = 0;
+                currentRound = 0; // Reset round counter
+                
+                // Reset score displays
+                userScoreDisplay.textContent = '0';
+                computerScoreDisplay.textContent = '0';
+                
+                // Hide results and show initial message
+                initialMessage.textContent = "Choose your weapon!"; // Reset text
+                initialMessage.classList.remove('hidden');
+                initialMessage.classList.add('animate-pulseSlow'); // Add pulse back
+                
+                choicesDisplay.classList.add('hidden');
+                choicesDisplay.classList.remove('flex');
+                resultMessage.textContent = '';
+                resultMessage.classList.remove('win', 'lose', 'tie', 'animate-popIn');
+                
+                // Ensure buttons are enabled
+                toggleButtons(false);
+            }
+            
+            /**
+             * Disables or enables the main choice buttons
+             * @param {boolean} isDisabled - True to disable, false to enable
+             */
+            function toggleButtons(isDisabled) {
+                choiceButtons.forEach(button => {
+                    button.disabled = isDisabled;
+                });
+            }
+
+            /**
+             * Ends the game after 5 rounds, declares a winner, and disables buttons.
+             */
+            function endGame() {
+                toggleButtons(true); // Permanently disable buttons
+
+                let finalMessage = "";
+                let finalClass = "";
+
+                if (userScore > computerScore) {
+                    finalMessage = `Game Over: You Won ${userScore} to ${computerScore}!`;
+                    finalClass = 'win';
+                } else if (computerScore > userScore) {
+                    finalMessage = `Game Over: You Lost ${computerScore} to ${userScore}!`;
+                    finalClass = 'lose';
+                } else {
+                    finalMessage = `Game Over: It's a Tie, ${userScore} to ${computerScore}!`;
+                    finalClass = 'tie';
+                }
+                
+                // Show final message after a delay
+                setTimeout(() => {
+                    // Hide round choices
+                    choicesDisplay.classList.add('hidden');
+                    choicesDisplay.classList.remove('flex');
+                    
+                    // Show final message
+                    resultMessage.textContent = finalMessage;
+                    resultMessage.classList.remove('win', 'lose', 'tie', 'animate-popIn');
+                    void resultMessage.offsetWidth; // Reflow
+                    resultMessage.classList.add(finalClass, 'animate-popIn');
+                    
+                    // Show final instruction
+                    initialMessage.textContent = "Press Reset to play again.";
+                    initialMessage.classList.remove('hidden');
+                    initialMessage.classList.remove('animate-pulseSlow');
+
+                }, 1500); // Wait 1.5s after last round result
+            }
+        });
+    </script>
+
+</body>
+</html>
+
